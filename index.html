@@ -271,6 +271,7 @@ let mode = null; // 'quick', 'deep', 'hardcore'
 let maxQuestions = 10;
 let questionsAsked = 0;
 let askedIds = new Set();
+let answerContext = {};
 
 // --- Data Loading ---
 async function loadMedia() {
@@ -382,7 +383,8 @@ function buildQuestions() {
     });
   }
 
-  // Q: Couple friendly
+  // Q: Couple friendly (skip when kids are watching)
+  if (!answerContext.kidsWatching) {
   const cfYes = countWith(filtered, m => m.couple_friendly === 'yes');
   const cfNo = countWith(filtered, m => m.couple_friendly === 'no');
   if (cfYes > 0 && cfNo > 0) {
@@ -399,6 +401,7 @@ function buildQuestions() {
       id: 'couple'
     });
   }
+  }
 
   // Q: Intensity / Mood
   const moods = [
@@ -406,16 +409,16 @@ function buildQuestions() {
     { normal: 'Spannend & mittelintensiv', hardcore: 'Bisschen mitdenken', filterFn: m => m.intensity === 'medium' },
     { normal: 'D\u00fcster & intensiv', hardcore: 'Volle Packung \u2013 dunkel und heavy', filterFn: m => m.intensity === 'dark' },
   ];
-  const moodOpts = moods
+  const filteredMoods = answerContext.kidsWatching ? moods.slice(0, 2) : moods;
+  const moodOpts = filteredMoods
     .map(o => ({ text: q(o.normal, o.hardcore), count: countWith(filtered, o.filterFn), filterFn: o.filterFn }))
     .filter(o => o.count > 0);
   moodOpts.push({ text: q('Egal', 'Mir egal'), count: filtered.length, filterFn: null });
   if (moodOpts.length > 2) {
     questions.push({
-      title: q(
-        'Wie viel Hirnschmalz willst du investieren?',
-        'Wie kaputt darf dein Kopf danach sein?'
-      ),
+      title: answerContext.kidsWatching
+        ? q("Soll's spannend sein oder eher gem\u00fctlich?", "Action oder Kuschelmodus?")
+        : q('Wie viel Hirnschmalz willst du investieren?', 'Wie kaputt darf dein Kopf danach sein?'),
       options: moodOpts,
       id: 'intensity'
     });
@@ -462,7 +465,8 @@ function buildQuestions() {
     });
   }
 
-  // Q: FSK
+  // Q: FSK (skip when kids are watching – already filtered to FSK 0/6)
+  if (!answerContext.kidsWatching) {
   const fskOpts = [
     { text: q('Familientauglich (FSK 0-12)', 'Harmlos \u2013 FSK 0-12'), filterFn: m => ['0','6','12'].includes(m.certification) },
     { text: q('Bis FSK 16', 'Geht klar \u2013 bis FSK 16'), filterFn: m => ['0','6','12','16'].includes(m.certification) },
@@ -480,6 +484,7 @@ function buildQuestions() {
       options: fOpts,
       id: 'fsk'
     });
+  }
   }
 
   // Q: Year range
@@ -682,6 +687,7 @@ function startQuiz(m) {
   filtered = [...allMedia];
   questionsAsked = 0;
   askedIds = new Set();
+  answerContext = {};
   nextQuestion();
 }
 
@@ -759,6 +765,9 @@ function answer(hasFilter, qId, optText) {
     if (opt && opt.filterFn) {
       filtered = filtered.filter(opt.filterFn);
     }
+  }
+  if (qId === 'kids') {
+    answerContext.kidsWatching = hasFilter && (optText.includes('kindertauglich') || optText.includes('Zwerge'));
   }
   askedIds.add(qId);
   questionsAsked++;
