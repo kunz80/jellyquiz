@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JellyQuiz - Was soll ich schauen?</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+  .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 40px 0 20px;
+  }
+  .header h1 {
+    font-size: 2.5em;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .header p { color: #888; font-size: 1.1em; }
+
+  /* Loading */
+  .loading {
+    text-align: center;
+    padding: 60px;
+    color: #888;
+  }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid #333;
+    border-top-color: #667eea;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Mode Selection */
+  .mode-select {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 40px 0;
+    flex-wrap: wrap;
+  }
+  .mode-card {
+    background: linear-gradient(145deg, #1a1a2e, #16213e);
+    border: 2px solid #333;
+    border-radius: 16px;
+    padding: 30px 24px;
+    cursor: pointer;
+    transition: all 0.3s;
+    flex: 1;
+    min-width: 200px;
+    max-width: 280px;
+    text-align: center;
+  }
+  .mode-card:hover {
+    border-color: #667eea;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px rgba(102,126,234,0.2);
+  }
+  .mode-card h2 { font-size: 1.3em; margin-bottom: 8px; }
+  .mode-card .icon { font-size: 2.5em; margin-bottom: 12px; }
+  .mode-card p { color: #888; font-size: 0.85em; line-height: 1.5; }
+
+  /* Question */
+  .question-section { margin: 30px 0; }
+  .progress-bar {
+    background: #1a1a2e;
+    border-radius: 8px;
+    height: 6px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    border-radius: 8px;
+    transition: width 0.4s ease;
+  }
+  .remaining {
+    text-align: center;
+    color: #667eea;
+    font-size: 1.1em;
+    margin-bottom: 24px;
+    font-weight: 600;
+  }
+  .question-title {
+    font-size: 1.5em;
+    text-align: center;
+    margin-bottom: 24px;
+    line-height: 1.3;
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+  .option-btn {
+    background: #1a1a2e;
+    border: 2px solid #2a2a3e;
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: #e0e0e0;
+    font-size: 1.05em;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+  }
+  .option-btn:hover {
+    border-color: #667eea;
+    background: #1e1e3a;
+    transform: translateX(4px);
+  }
+  .option-btn .count {
+    float: right;
+    color: #666;
+    font-size: 0.85em;
+  }
+
+  /* Results */
+  .results-section { margin: 30px 0; }
+  .results-header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  .results-header h2 {
+    font-size: 1.8em;
+    margin-bottom: 8px;
+  }
+  .results-header p { color: #888; }
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+  }
+  .result-card {
+    background: #1a1a2e;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.2s;
+    cursor: pointer;
+  }
+  .result-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(102,126,234,0.3); }
+  .result-card img {
+    width: 100%;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    background: #2a2a3e;
+  }
+  .result-card .info {
+    padding: 12px;
+  }
+  .result-card .title {
+    font-weight: 600;
+    font-size: 0.95em;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .result-card .meta {
+    color: #888;
+    font-size: 0.8em;
+    margin-bottom: 6px;
+  }
+  .result-card .rating {
+    color: #f5c518;
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+  .result-card .genres {
+    color: #667eea;
+    font-size: 0.75em;
+    margin-top: 4px;
+  }
+  .result-card .overview {
+    color: #999;
+    font-size: 0.78em;
+    margin-top: 8px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Restart */
+  .restart-btn {
+    display: block;
+    margin: 30px auto;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: none;
+    color: white;
+    padding: 14px 40px;
+    border-radius: 12px;
+    font-size: 1.1em;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .restart-btn:hover { opacity: 0.85; }
+
+  /* Random pick highlight */
+  .pick-section {
+    text-align: center;
+    margin: 30px 0 20px;
+    padding: 20px;
+    background: linear-gradient(145deg, #1a1a2e, #16213e);
+    border: 2px solid #667eea;
+    border-radius: 16px;
+  }
+  .pick-section h3 {
+    color: #667eea;
+    margin-bottom: 12px;
+    font-size: 1.1em;
+  }
+  .pick-title {
+    font-size: 1.6em;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .pick-meta { color: #888; }
+  .reroll-btn {
+    margin-top: 12px;
+    background: none;
+    border: 1px solid #667eea;
+    color: #667eea;
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9em;
+    transition: all 0.2s;
+  }
+  .reroll-btn:hover {
+    background: #667eea;
+    color: white;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>JellyQuiz</h1>
+    <p>Was soll ich heute schauen?</p>
+  </div>
+  <div id="app">
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>Lade Mediathek...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://kfgdeldtqssnkbotwoes.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_mio3bM-jQ-ORegp0R7cOUA_gT4D687_';
+
+let allMedia = [];
+let filtered = [];
+let mode = null; // 'quick', 'deep', 'hardcore'
+let maxQuestions = 10;
+let questionsAsked = 0;
+let askedIds = new Set();
+
+// --- Data Loading ---
+async function loadMedia() {
+  let all = [];
+  let offset = 0;
+  const limit = 1000;
+  const maxPages = 10;
+  for (let page = 0; page < maxPages; page++) {
+    const resp = await fetch(
+      `${SUPABASE_URL}/rest/v1/media?select=*&order=id&offset=${offset}&limit=${limit}`,
+      { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` } }
+    );
+    if (!resp.ok) {
+      console.error('API error:', resp.status, await resp.text());
+      break;
+    }
+    const data = await resp.json();
+    if (!Array.isArray(data) || data.length === 0) break;
+    all = all.concat(data);
+    if (data.length < limit) break;
+    offset += limit;
+  }
+  console.log(`Loaded ${all.length} media items`);
+  return all;
+}
+
+// --- Helpers ---
+function getUniqueGenres(items) {
+  const genreCount = {};
+  items.forEach(m => {
+    if (!m.genres) return;
+    m.genres.split(', ').forEach(g => {
+      genreCount[g] = (genreCount[g] || 0) + 1;
+    });
+  });
+  return Object.entries(genreCount)
+    .sort((a, b) => b[1] - a[1])
+    .filter(([g, c]) => c >= 3);
+}
+
+function getDecades(items) {
+  const decades = {};
+  items.forEach(m => {
+    if (!m.year) return;
+    const d = Math.floor(m.year / 10) * 10;
+    decades[d] = (decades[d] || 0) + 1;
+  });
+  return Object.entries(decades)
+    .sort((a, b) => b[0] - a[0])
+    .filter(([d, c]) => c >= 3);
+}
+
+function countWith(items, filterFn) {
+  return items.filter(filterFn).length;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// --- Question tone by mode ---
+function q(normal, hardcore) {
+  return mode === 'hardcore' ? hardcore : normal;
+}
+
+// --- Question Definitions ---
+function buildQuestions() {
+  const questions = [];
+
+  // Q: Time budget → Film vs Serie (indirect media type detection)
+  const movieCount = countWith(filtered, m => m.library === 'movie' || m.library === 'kids_movie');
+  const seriesCount = countWith(filtered, m => m.library === 'series');
+  if (movieCount > 0 && seriesCount > 0) {
+    questions.push({
+      title: q(
+        'Hast du Zeit f\u00fcr 5 Staffeln oder reichen 2 Stunden?',
+        'Wie viel Lebenszeit willst du opfern?'
+      ),
+      options: [
+        { text: q('2 Stunden reichen v\u00f6llig', 'Ich hab nicht ewig \u2013 Film her!'), count: movieCount, filterFn: m => m.library === 'movie' || m.library === 'kids_movie' },
+        { text: q('Ich hab den ganzen Abend', 'Bin bereit f\u00fcr den Serienmarathon'), count: seriesCount, filterFn: m => m.library === 'series' },
+        { text: q('Beides okay', 'Mir doch egal'), count: filtered.length, filterFn: null },
+      ],
+      id: 'time_budget'
+    });
+  }
+
+  // Q: Kids watching? → filters kids_movie + FSK 0/6 (indirect)
+  const kidsFn = m => m.library === 'kids_movie' || ['0', '6'].includes(m.certification);
+  const kidsCount = countWith(filtered, kidsFn);
+  const adultCount = countWith(filtered, m => m.library !== 'kids_movie');
+  if (kidsCount > 0 && adultCount > 0) {
+    questions.push({
+      title: q(
+        'Schaut jemand unter 12 mit?',
+        'Ist Nachwuchs im Raum oder k\u00f6nnen wir Erwachsenen-TV machen?'
+      ),
+      options: [
+        { text: q('Ja, kindertauglich bitte', 'Ja, die Zwerge gucken mit'), count: kidsCount, filterFn: kidsFn },
+        { text: q('Nein, nur Erwachsene', 'Nope \u2013 volle Dosis'), count: adultCount, filterFn: m => m.library !== 'kids_movie' },
+        { text: q('Egal', 'Schei\u00dfegal'), count: filtered.length, filterFn: null },
+      ],
+      id: 'kids'
+    });
+  }
+
+  // Q: Couple friendly
+  const cfYes = countWith(filtered, m => m.couple_friendly === 'yes');
+  const cfNo = countWith(filtered, m => m.couple_friendly === 'no');
+  if (cfYes > 0 && cfNo > 0) {
+    questions.push({
+      title: q(
+        'Alleine oder wird es ein P\u00e4rchenabend?',
+        'Date Night oder Solo-Session mit Chips?'
+      ),
+      options: [
+        { text: q('P\u00e4rchenabend', 'Date Night \u2013 bitte p\u00e4rchentauglich'), count: cfYes, filterFn: m => m.couple_friendly === 'yes' },
+        { text: q('Solo oder mit Kumpels', 'Allein \u2013 her mit dem harten Stoff'), count: cfNo, filterFn: m => m.couple_friendly === 'no' },
+        { text: q('Egal', 'Was auch immer'), count: filtered.length, filterFn: null },
+      ],
+      id: 'couple'
+    });
+  }
+
+  // Q: Intensity / Mood
+  const moods = [
+    { normal: 'Leicht & locker', hardcore: 'Hirn aus, Spa\u00df an', filterFn: m => m.intensity === 'light' },
+    { normal: 'Spannend & mittelintensiv', hardcore: 'Bisschen mitdenken', filterFn: m => m.intensity === 'medium' },
+    { normal: 'D\u00fcster & intensiv', hardcore: 'Volle Packung \u2013 dunkel und heavy', filterFn: m => m.intensity === 'dark' },
+  ];
+  const moodOpts = moods
+    .map(o => ({ text: q(o.normal, o.hardcore), count: countWith(filtered, o.filterFn), filterFn: o.filterFn }))
+    .filter(o => o.count > 0);
+  moodOpts.push({ text: q('Egal', 'Mir egal'), count: filtered.length, filterFn: null });
+  if (moodOpts.length > 2) {
+    questions.push({
+      title: q(
+        'Wie viel Hirnschmalz willst du investieren?',
+        'Wie kaputt darf dein Kopf danach sein?'
+      ),
+      options: moodOpts,
+      id: 'intensity'
+    });
+  }
+
+  // Q: Setting
+  const settings = [
+    { normal: 'Reale Welt', hardcore: 'Echte Welt, echte Probleme', filterFn: m => m.setting === 'realistic' },
+    { normal: 'Science Fiction', hardcore: 'Laser und Raumschiffe', filterFn: m => m.setting === 'scifi' },
+    { normal: 'Fantasy', hardcore: 'Zauberst\u00e4be und Drachen', filterFn: m => m.setting === 'fantasy' },
+    { normal: 'Historisch', hardcore: 'Fr\u00fcher\u2122 \u2013 mit Schwertern und Pferden', filterFn: m => m.setting === 'historical' },
+  ];
+  const setOpts = settings
+    .map(o => ({ text: q(o.normal, o.hardcore), count: countWith(filtered, o.filterFn), filterFn: o.filterFn }))
+    .filter(o => o.count > 0);
+  setOpts.push({ text: q('Egal', 'Alles geht'), count: filtered.length, filterFn: null });
+  if (setOpts.length > 2) {
+    questions.push({
+      title: q(
+        'Reale Welt oder lieber Laser und Zauberst\u00e4be?',
+        'In welchem Universum soll\u2019s spielen?'
+      ),
+      options: setOpts,
+      id: 'setting'
+    });
+  }
+
+  // Q: Genre
+  const genres = getUniqueGenres(filtered);
+  if (genres.length > 3) {
+    const topGenres = genres.slice(0, 8);
+    const genreOpts = topGenres.map(([g, c]) => ({
+      text: g, count: c,
+      filterFn: m => m.genres && m.genres.includes(g)
+    }));
+    genreOpts.push({ text: q('Egal', 'Keinen Plan'), count: filtered.length, filterFn: null });
+    questions.push({
+      title: q(
+        'Auf welches Genre hast du Bock?',
+        'Genre \u2013 was soll\u2019s sein?'
+      ),
+      options: genreOpts,
+      id: 'genre1'
+    });
+  }
+
+  // Q: FSK
+  const fskOpts = [
+    { text: q('Familientauglich (FSK 0-12)', 'Harmlos \u2013 FSK 0-12'), filterFn: m => ['0','6','12'].includes(m.certification) },
+    { text: q('Bis FSK 16', 'Geht klar \u2013 bis FSK 16'), filterFn: m => ['0','6','12','16'].includes(m.certification) },
+  ];
+  const fOpts = fskOpts
+    .map(o => ({ ...o, count: countWith(filtered, o.filterFn) }))
+    .filter(o => o.count > 0);
+  fOpts.push({ text: q('Egal', 'Alles erlaubt'), count: filtered.length, filterFn: null });
+  if (fOpts.length > 1) {
+    questions.push({
+      title: q(
+        'Darf\u2019s auch mal blutig werden?',
+        'Wie viel Blut darf spritzen?'
+      ),
+      options: fOpts,
+      id: 'fsk'
+    });
+  }
+
+  // Q: Year range
+  const yearOpts = [
+    { text: q('Ganz neu (2020+)', 'Nur frisches Zeug (2020+)'), filterFn: m => m.year >= 2020 },
+    { text: q('Letztes Jahrzehnt (2015+)', 'Nicht \u00e4lter als 10 Jahre'), filterFn: m => m.year >= 2015 },
+    { text: q('Klassiker (vor 2000)', 'Oldschool \u2013 vor 2000'), filterFn: m => m.year < 2000 },
+  ];
+  const yOpts = yearOpts
+    .map(o => ({ ...o, count: countWith(filtered, o.filterFn) }))
+    .filter(o => o.count > 0);
+  yOpts.push({ text: q('Egal', 'Jahrgang egal'), count: filtered.length, filterFn: null });
+  if (yOpts.length > 2) {
+    questions.push({
+      title: q(
+        'Wie alt darf der Titel sein?',
+        'Darf\u2019s angestaubt sein oder nur frisch?'
+      ),
+      options: yOpts,
+      id: 'year'
+    });
+  }
+
+  // Q: Rating
+  const ratingOpts = [
+    { text: q('Nur Top-bewertete (7.5+)', 'Nur Bangers (7.5+)'), filterFn: m => m.vote_average >= 7.5 },
+    { text: q('Gute Bewertung (6+)', 'Muss schon okay sein (6+)'), filterFn: m => m.vote_average >= 6 },
+  ];
+  const rOpts = ratingOpts
+    .map(o => ({ ...o, count: countWith(filtered, o.filterFn) }))
+    .filter(o => o.count > 0);
+  rOpts.push({ text: q('Egal \u2013 auch Geheimtipps', 'Auch Trash geht klar'), count: filtered.length, filterFn: null });
+  if (rOpts.length > 1) {
+    questions.push({
+      title: q(
+        'Nur Bangers oder auch Geheimtipps?',
+        'Qualit\u00e4tsanspruch oder Yolo?'
+      ),
+      options: rOpts,
+      id: 'rating'
+    });
+  }
+
+  // --- Deep & Hardcore extra questions ---
+  if (mode === 'deep' || mode === 'hardcore') {
+    // Second genre filter
+    const genres2 = getUniqueGenres(filtered);
+    if (genres2.length > 3) {
+      const g2 = genres2.slice(0, 6);
+      const g2Opts = g2.map(([g, c]) => ({
+        text: g, count: c,
+        filterFn: m => m.genres && m.genres.includes(g)
+      }));
+      g2Opts.push({ text: q('Egal', 'Nix weiter eingrenzen'), count: filtered.length, filterFn: null });
+      questions.push({
+        title: q(
+          'Noch ein Genre eingrenzen?',
+          'Noch \u2019nen Genre-Filter draufknallen?'
+        ),
+        options: g2Opts,
+        id: 'genre2'
+      });
+    }
+
+    // Decade
+    const decades = getDecades(filtered);
+    if (decades.length > 2) {
+      const dOpts = decades.slice(0, 6).map(([d, c]) => ({
+        text: `${d}er`, count: c,
+        filterFn: m => Math.floor(m.year / 10) * 10 === parseInt(d)
+      }));
+      dOpts.push({ text: q('Egal', 'Jahrzehnt juckt mich nicht'), count: filtered.length, filterFn: null });
+      questions.push({
+        title: q(
+          'Bestimmtes Jahrzehnt?',
+          'Welche \u00c4ra darfs sein?'
+        ),
+        options: dOpts,
+        id: 'decade'
+      });
+    }
+
+    // Exclude genre
+    const genres3 = getUniqueGenres(filtered);
+    if (genres3.length > 3) {
+      const exOpts = genres3.slice(0, 6).map(([g, c]) => ({
+        text: `Kein ${g}`, count: filtered.length - c,
+        filterFn: m => !m.genres || !m.genres.includes(g)
+      }));
+      exOpts.push({ text: q('Nichts ausschlie\u00dfen', 'Nix rauswerfen'), count: filtered.length, filterFn: null });
+      questions.push({
+        title: q(
+          'Genre ausschlie\u00dfen?',
+          'Was soll auf keinen Fall dabei sein?'
+        ),
+        options: exOpts,
+        id: 'exclude1'
+      });
+    }
+
+    // Rating fine-tune
+    const r2Opts = [
+      { text: q('Nur die Besten (8+)', 'Nur absolute Meisterwerke (8+)'), filterFn: m => m.vote_average >= 8 },
+      { text: q('Geheimtipps (unter 7)', 'Underrated Perlen (unter 7)'), filterFn: m => m.vote_average < 7 },
+    ];
+    const r2 = r2Opts
+      .map(o => ({ ...o, count: countWith(filtered, o.filterFn) }))
+      .filter(o => o.count > 0);
+    r2.push({ text: q('Egal', 'Passt schon so'), count: filtered.length, filterFn: null });
+    if (r2.length > 1) {
+      questions.push({
+        title: q(
+          'Bewertung feiner eingrenzen?',
+          'Noch w\u00e4hlerischer bei der Bewertung?'
+        ),
+        options: r2,
+        id: 'rating2'
+      });
+    }
+  }
+
+  // --- Hardcore extra exclude rounds ---
+  if (mode === 'hardcore') {
+    for (let i = 2; i <= 8; i++) {
+      const gx = getUniqueGenres(filtered);
+      if (gx.length > 2) {
+        const exOpts2 = gx.slice(0, 5).map(([g, c]) => ({
+          text: `Kein ${g}`, count: filtered.length - c,
+          filterFn: m => !m.genres || !m.genres.includes(g)
+        }));
+        exOpts2.push({ text: 'Reicht jetzt', count: filtered.length, filterFn: null });
+        questions.push({
+          title: i <= 3
+            ? 'Noch ein Genre rauswerfen?'
+            : i <= 5
+              ? 'Immer noch zu viele \u2013 was fliegt noch?'
+              : 'Wir sind gnadenlos \u2013 was muss noch weg?',
+          options: exOpts2,
+          id: `exclude${i}`
+        });
+      }
+    }
+
+    // Extra rating cuts for hardcore
+    const hardcoreRating = [
+      { text: 'Nur 8.5+ \u2013 Cr\u00e8me de la Cr\u00e8me', filterFn: m => m.vote_average >= 8.5 },
+      { text: 'Nur 7+ \u2013 solide Sachen', filterFn: m => m.vote_average >= 7 },
+    ];
+    const hrOpts = hardcoreRating
+      .map(o => ({ ...o, count: countWith(filtered, o.filterFn) }))
+      .filter(o => o.count > 0);
+    hrOpts.push({ text: 'Passt so', count: filtered.length, filterFn: null });
+    if (hrOpts.length > 1) {
+      questions.push({
+        title: 'Letzter Rating-Check \u2013 wie elitär?',
+        options: hrOpts,
+        id: 'rating3'
+      });
+    }
+  }
+
+  return questions;
+}
+
+// --- Rendering ---
+const app = document.getElementById('app');
+
+function render(html) {
+  app.innerHTML = html;
+}
+
+function showModeSelect() {
+  render(`
+    <div class="mode-select">
+      <div class="mode-card" onclick="startQuiz('quick')">
+        <div class="icon">\u26a1</div>
+        <h2>Schnell</h2>
+        <p>5\u20137 Fragen<br>Lockere Ergebnisliste</p>
+      </div>
+      <div class="mode-card" onclick="startQuiz('deep')">
+        <div class="icon">\ud83c\udfaf</div>
+        <h2>Ausf\u00fchrlich</h2>
+        <p>Bis 12 Fragen<br>Gezieltere Ergebnisse</p>
+      </div>
+      <div class="mode-card" onclick="startQuiz('hardcore')">
+        <div class="icon">\ud83d\udc80</div>
+        <h2>Hardcore</h2>
+        <p>So viele Fragen wie n\u00f6tig<br>Bis nur 1\u20133 Titel \u00fcbrig sind</p>
+      </div>
+    </div>
+    <p style="text-align:center;color:#555">${allMedia.length} Titel in deiner Mediathek</p>
+  `);
+}
+
+function startQuiz(m) {
+  mode = m;
+  if (m === 'quick') maxQuestions = 7;
+  else if (m === 'deep') maxQuestions = 12;
+  else maxQuestions = 999; // hardcore: no limit
+  filtered = [...allMedia];
+  questionsAsked = 0;
+  askedIds = new Set();
+  nextQuestion();
+}
+
+function nextQuestion() {
+  // End conditions per mode
+  if (mode === 'quick' && (filtered.length <= 15 || questionsAsked >= maxQuestions)) {
+    showResults();
+    return;
+  }
+  if (mode === 'deep' && (filtered.length <= 5 || questionsAsked >= maxQuestions)) {
+    showResults();
+    return;
+  }
+  if (mode === 'hardcore' && filtered.length <= 3) {
+    showResults();
+    return;
+  }
+  if (questionsAsked >= maxQuestions) {
+    showResults();
+    return;
+  }
+
+  const questions = buildQuestions();
+  // Find next unanswered question that makes sense
+  const nextQ = questions.find(q => {
+    if (askedIds.has(q.id)) return false;
+    const meaningful = q.options.filter(o => o.filterFn !== null && o.count !== filtered.length && o.count > 0);
+    return meaningful.length > 0;
+  });
+
+  if (!nextQ) {
+    showResults();
+    return;
+  }
+
+  // Recalculate counts based on current filtered
+  nextQ.options.forEach(o => {
+    if (o.filterFn) {
+      o.count = countWith(filtered, o.filterFn);
+    } else {
+      o.count = filtered.length;
+    }
+  });
+
+  // Remove options with 0 count (except Egal/skip)
+  nextQ.options = nextQ.options.filter(o => o.filterFn === null || o.count > 0);
+
+  const progress = mode === 'hardcore'
+    ? Math.min((questionsAsked / 15) * 100, 95)
+    : (questionsAsked / maxQuestions) * 100;
+
+  let optionsHtml = nextQ.options.map(o => `
+    <button class="option-btn" onclick="answer(${o.filterFn ? 'true' : 'false'}, '${nextQ.id}', '${o.text.replace(/'/g, "\\'")}')">
+      ${o.text}
+      <span class="count">${o.count}</span>
+    </button>
+  `).join('');
+
+  render(`
+    <div class="question-section">
+      <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+      <div class="remaining">Noch ${filtered.length} Titel m\u00f6glich</div>
+      <div class="question-title">${nextQ.title}</div>
+      <div class="options">${optionsHtml}</div>
+    </div>
+  `);
+
+  window._currentQ = nextQ;
+}
+
+function answer(hasFilter, qId, optText) {
+  const q = window._currentQ;
+  if (hasFilter) {
+    const opt = q.options.find(o => o.text === optText);
+    if (opt && opt.filterFn) {
+      filtered = filtered.filter(opt.filterFn);
+    }
+  }
+  askedIds.add(qId);
+  questionsAsked++;
+  nextQuestion();
+}
+
+function showResults() {
+  const results = shuffle(filtered);
+  const pick = results[0];
+  const isHardcore = mode === 'hardcore';
+
+  let pickHtml = '';
+  if (pick) {
+    pickHtml = `
+      <div class="pick-section">
+        <h3>${isHardcore
+          ? (results.length <= 3 ? 'DAS schaust du jetzt.' : 'Mein Vorschlag \u2013 keine Widerrede.')
+          : 'Mein Vorschlag f\u00fcr dich'
+        }</h3>
+        <div class="pick-title">${pick.title}</div>
+        <div class="pick-meta">${pick.year} \u00b7 ${pick.genres || ''} \u00b7 \u2b50 ${pick.vote_average || '?'}</div>
+        ${results.length > 1 ? '<button class="reroll-btn" onclick="reroll()">Anderen Vorschlag</button>' : ''}
+      </div>
+    `;
+  }
+
+  const cardsHtml = results.slice(0, 50).map(m => `
+    <div class="result-card" onclick="openImdb(${m.tmdb_id}, '${m.library === 'series' ? 'tv' : 'movie'}', this)">
+      ${m.poster_path ? `<img src="${m.poster_path}" alt="${m.title}" loading="lazy">` : '<div style="aspect-ratio:2/3;background:#2a2a3e;display:flex;align-items:center;justify-content:center;color:#555">Kein Poster</div>'}
+      <div class="info">
+        <div class="title">${m.title}</div>
+        <div class="meta">${m.year || '?'} \u00b7 ${m.library === 'series' ? 'Serie' : m.library === 'kids_movie' ? 'Kinderfilm' : 'Film'}</div>
+        <div class="rating">\u2b50 ${m.vote_average || '?'}</div>
+        <div class="genres">${m.genres || ''}</div>
+        <div class="overview">${m.overview || ''}</div>
+      </div>
+    </div>
+  `).join('');
+
+  const headerText = isHardcore && results.length <= 3
+    ? `${results.length === 1 ? 'Der eine. Der einzige.' : results.length + ' Titel \u00fcbrig \u2013 mehr geht nicht.'}`
+    : `${filtered.length} Treffer`;
+  const subText = isHardcore
+    ? (results.length <= 3 ? 'Keine Ausreden mehr.' : 'Basierend auf deinem Verh\u00f6r')
+    : 'Basierend auf deinen Antworten';
+
+  render(`
+    ${pickHtml}
+    <div class="results-section">
+      <div class="results-header">
+        <h2>${headerText}</h2>
+        <p>${subText}</p>
+      </div>
+      <div class="results-grid">${cardsHtml}</div>
+    </div>
+    <button class="restart-btn" onclick="restart()">Nochmal</button>
+  `);
+
+  window._results = results;
+  window._pickIdx = 0;
+}
+
+function reroll() {
+  window._pickIdx = (window._pickIdx + 1) % window._results.length;
+  const pick = window._results[window._pickIdx];
+  const sec = document.querySelector('.pick-section');
+  sec.querySelector('.pick-title').textContent = pick.title;
+  sec.querySelector('.pick-meta').textContent = `${pick.year} \u00b7 ${pick.genres || ''} \u00b7 \u2b50 ${pick.vote_average || '?'}`;
+}
+
+const TMDB_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI1OTU0YjRiMTNmNjYzNWZhMjIyMWFjNjAzZTk5MTU4MCIsIm5iZiI6MTc0Nzc1NzkwMC42MjcsInN1YiI6IjY4MmNhYjRjM2I0MjMyOWY5OThjMGU5MiIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.HR9Ge32ICpAZvOSPdzLGEentiXMf-1yb2AwzW0WMl6s';
+
+async function openImdb(tmdbId, type, el) {
+  if (!tmdbId) return;
+  el.style.opacity = '0.5';
+  try {
+    const resp = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}/external_ids`, {
+      headers: { 'Authorization': `Bearer ${TMDB_TOKEN}`, 'accept': 'application/json' }
+    });
+    const data = await resp.json();
+    if (data.imdb_id) {
+      window.open(`https://www.imdb.com/title/${data.imdb_id}/`, '_blank');
+    } else {
+      window.open(`https://www.themoviedb.org/${type}/${tmdbId}`, '_blank');
+    }
+  } catch (e) {
+    window.open(`https://www.themoviedb.org/${type}/${tmdbId}`, '_blank');
+  }
+  el.style.opacity = '1';
+}
+
+function restart() {
+  mode = null;
+  filtered = [];
+  questionsAsked = 0;
+  showModeSelect();
+}
+
+// --- Init ---
+(async () => {
+  allMedia = await loadMedia();
+  showModeSelect();
+})();
+</script>
+</body>
+</html>
